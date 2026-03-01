@@ -1,0 +1,503 @@
+
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Galerie Produits</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    /* ── TOKENS ───────────────────────────────────────────── */
+    :root {
+      --bg:         #f4f0e8;
+      --surface:    #fffdf7;
+      --border:     #e0d9cc;
+      --text:       #1a1814;
+      --muted:      #7a7265;
+      --accent:     #c8502a;
+      --accent-2:   #2a6bc8;
+      --shadow:     rgba(0,0,0,.10);
+      --shadow-lg:  rgba(0,0,0,.18);
+      --toggle-bg:  #e0d9cc;
+      --card-radius: 18px;
+      --t: .45s cubic-bezier(.22,1,.36,1);
+    }
+    [data-theme="dark"] {
+      --bg:        #0e0d0b;
+      --surface:   #1a1814;
+      --border:    #2e2b24;
+      --text:      #f0ece3;
+      --muted:     #857d6e;
+      --accent:    #e07050;
+      --accent-2:  #5090e0;
+      --shadow:    rgba(0,0,0,.40);
+      --shadow-lg: rgba(0,0,0,.60);
+      --toggle-bg: #2e2b24;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background var(--t), color var(--t);
+      overflow-x: hidden;
+    }
+
+    /* ── HEADER ───────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2rem 3rem;
+      border-bottom: 1px solid var(--border);
+      transition: border-color var(--t);
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 100;
+      backdrop-filter: blur(8px);
+    }
+
+    .logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.55rem;
+      letter-spacing: -.02em;
+      color: var(--text);
+      transition: color var(--t);
+    }
+    .logo span { color: var(--accent); }
+
+    /* Toggle */
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-label {
+      font-size: .8rem;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      transition: color var(--t);
+      width: 3.5rem;
+      text-align: right;
+    }
+    .toggle {
+      width: 52px;
+      height: 28px;
+      background: var(--toggle-bg);
+      border-radius: 99px;
+      position: relative;
+      transition: background var(--t);
+      border: 1px solid var(--border);
+    }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 20px; height: 20px;
+      background: var(--accent);
+      border-radius: 50%;
+      transition: transform .35s cubic-bezier(.34,1.56,.64,1), background var(--t);
+      box-shadow: 0 2px 8px var(--shadow-lg);
+    }
+    [data-theme="dark"] .toggle::after { transform: translateX(24px); }
+
+    /* Icon inside toggle pill */
+    .toggle-icon {
+      position: absolute;
+      top: 50%; right: 8px;
+      transform: translateY(-50%);
+      font-size: .7rem;
+      transition: opacity .2s;
+      opacity: .5;
+    }
+    [data-theme="dark"] .toggle-icon { opacity: 0; }
+
+    /* ── HERO ─────────────────────────────────────────────── */
+    .hero {
+      padding: 4.5rem 3rem 2.5rem;
+      opacity: 0;
+      transform: translateY(24px);
+      animation: fadeUp .7s .1s var(--t) forwards;
+    }
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.2rem, 5vw, 4rem);
+      line-height: 1.1;
+      max-width: 600px;
+    }
+    .hero h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+    .hero p {
+      margin-top: 1rem;
+      color: var(--muted);
+      font-size: 1.05rem;
+      font-weight: 300;
+      transition: color var(--t);
+    }
+
+    /* ── GRID ─────────────────────────────────────────────── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 2rem;
+      padding: 2rem 3rem 5rem;
+    }
+
+    /* ── CARD ─────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+      transition:
+        background var(--t),
+        border-color var(--t),
+        box-shadow var(--t),
+        transform var(--t);
+      opacity: 0;
+      transform: translateY(40px);
+    }
+    .card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .card:hover {
+      box-shadow: 0 24px 60px var(--shadow-lg);
+      transform: translateY(-8px) scale(1.01);
+    }
+
+    /* Shimmer top border on hover */
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .5s var(--t);
+      z-index: 2;
+    }
+    .card:hover::before { transform: scaleX(1); }
+
+    /* Image zone */
+    .card-img {
+      width: 100%;
+      aspect-ratio: 4/3;
+      overflow: hidden;
+      position: relative;
+      background: var(--border);
+    }
+    .card-img svg {
+      width: 100%;
+      height: 100%;
+      transition: transform .6s var(--t);
+    }
+    .card:hover .card-img svg { transform: scale(1.06); }
+
+    /* Badge */
+    .badge {
+      position: absolute;
+      top: 14px; left: 14px;
+      padding: .25rem .7rem;
+      border-radius: 99px;
+      font-size: .7rem;
+      font-weight: 500;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      z-index: 3;
+    }
+    .badge-new   { background: var(--accent);   color: #fff; }
+    .badge-sale  { background: var(--accent-2);  color: #fff; }
+    .badge-soon  { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+
+    /* Body */
+    .card-body { padding: 1.4rem 1.6rem 1.6rem; }
+
+    .card-category {
+      font-size: .72rem;
+      font-weight: 500;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: .4rem;
+      transition: color var(--t);
+    }
+    .card-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.35rem;
+      line-height: 1.25;
+      margin-bottom: .55rem;
+    }
+    .card-desc {
+      font-size: .88rem;
+      line-height: 1.6;
+      color: var(--muted);
+      font-weight: 300;
+      transition: color var(--t);
+      margin-bottom: 1.2rem;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .price {
+      font-size: 1.4rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .price-old {
+      font-size: .8rem;
+      color: var(--muted);
+      text-decoration: line-through;
+      margin-left: .3rem;
+      font-weight: 300;
+      transition: color var(--t);
+    }
+
+    .btn {
+      padding: .55rem 1.2rem;
+      border-radius: 10px;
+      border: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .85rem;
+      font-weight: 500;
+      cursor: pointer;
+      background: var(--text);
+      color: var(--bg);
+      transition: background var(--t), color var(--t), transform .2s, box-shadow .2s;
+      letter-spacing: .02em;
+    }
+    .btn:hover {
+      background: var(--accent);
+      color: #fff;
+      transform: scale(1.05);
+      box-shadow: 0 6px 20px rgba(200,80,42,.35);
+    }
+    .btn:active { transform: scale(.97); }
+
+    /* ── KEYFRAMES ────────────────────────────────────────── */
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── RESPONSIVE ───────────────────────────────────────── */
+    @media (max-width: 640px) {
+      header { padding: 1.25rem 1.25rem; }
+      .hero  { padding: 2.5rem 1.25rem 1.5rem; }
+      .grid  { padding: 1.25rem 1.25rem 4rem; gap: 1.25rem; }
+      .logo  { font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Ma<span>·</span>Boutique</div>
+  <div class="toggle-wrap" id="themeToggle" role="button" aria-label="Basculer le thème" tabindex="0">
+    <span class="toggle-label" id="themeLabel">Clair</span>
+    <div class="toggle"><span class="toggle-icon">☀</span></div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <h1>Notre sélection <em>exclusive</em><br>du moment</h1>
+  <p>Des objets pensés pour durer — conçus avec soin, choisis avec intention.</p>
+</section>
+
+<!-- GRID -->
+<main class="grid" id="grid">
+
+  <!-- Card 1 -->
+  <article class="card" style="transition-delay:.05s">
+    <div class="card-img">
+      <span class="badge badge-new">Nouveau</span>
+      <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+        <rect width="400" height="300" fill="#d4c9b8"/>
+        <!-- Lamp illustration -->
+        <ellipse cx="200" cy="265" rx="55" ry="8" fill="#b5a99a"/>
+        <rect x="193" y="180" width="14" height="85" rx="5" fill="#9a8e80"/>
+        <polygon points="130,180 200,70 270,180" fill="#e8c87a"/>
+        <polygon points="140,175 200,80 260,175" fill="#f5d98a"/>
+        <ellipse cx="200" cy="180" rx="70" ry="12" fill="#d4b660"/>
+        <circle cx="200" cy="140" r="22" fill="rgba(255,230,120,.35)"/>
+      </svg>
+    </div>
+    <div class="card-body">
+      <div class="card-category">Luminaires</div>
+      <div class="card-name">Lampe Solstice</div>
+      <div class="card-desc">Conçue en laiton brossé et bois de frêne, elle apporte une lumière douce et chaleureuse à n'importe quel espace.</div>
+      <div class="card-footer">
+        <div>
+          <span class="price">18000 Fcfa</span>
+        </div>
+        <button class="btn">Ajouter →</button>
+      </div>
+    </div>
+  </article>
+
+  <!-- Card 2 -->
+  <article class="card" style="transition-delay:.15s">
+    <div class="card-img">
+      <span class="badge badge-sale">−20 %</span>
+      <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+        <rect width="400" height="300" fill="#c8d8d0"/>
+        <!-- Chair illustration -->
+        <rect x="110" y="150" width="180" height="15" rx="4" fill="#7a5c3a"/>
+        <rect x="120" y="100" width="160" height="55" rx="8" fill="#8a6a48"/>
+        <rect x="115" y="165" width="12" height="90" rx="4" fill="#7a5c3a"/>
+        <rect x="273" y="165" width="12" height="90" rx="4" fill="#7a5c3a"/>
+        <rect x="140" y="165" width="12" height="70" rx="4" fill="#7a5c3a"/>
+        <rect x="248" y="165" width="12" height="70" rx="4" fill="#7a5c3a"/>
+        <!-- cushion -->
+        <rect x="122" y="102" width="156" height="50" rx="6" fill="#a88060"/>
+        <line x1="200" y1="103" x2="200" y2="151" stroke="#7a5c3a" stroke-width="1.5" opacity=".5"/>
+      </svg>
+    </div>
+    <div class="card-body">
+      <div class="card-category">Mobilier</div>
+      <div class="card-name">Fauteuil Éclipse</div>
+      <div class="card-desc">Structure en chêne massif, assise en tissu bouclé naturel. Comfort et élégance intemporelle, fabriqué en France.</div>
+      <div class="card-footer">
+        <div>
+          <span class="price">10000 Fcfa</span>
+          <span class="price-old">15000 Fcfa</span>
+        </div>
+        <button class="btn">Ajouter →</button>
+      </div>
+    </div>
+  </article>
+
+  <!-- Card 3 -->
+  <article class="card" style="transition-delay:.25s">
+    <div class="card-img">
+      <span class="badge badge-soon">Bientôt</span>
+      <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+        <rect width="400" height="300" fill="#d0cce0"/>
+        <!-- Vase illustration -->
+        <ellipse cx="200" cy="258" rx="50" ry="10" fill="#a09ab8"/>
+        <!-- vase body -->
+        <path d="M165,258 Q150,200 158,155 Q162,110 200,95 Q238,110 242,155 Q250,200 235,258 Z" fill="#b8b0d0"/>
+        <path d="M172,258 Q158,200 165,155 Q169,112 200,99 Q231,112 235,155 Q242,200 228,258 Z" fill="#ccc6e0"/>
+        <!-- opening -->
+        <ellipse cx="200" cy="95" rx="42" ry="12" fill="#a09ab8"/>
+        <ellipse cx="200" cy="92" rx="38" ry="10" fill="#d4cfe8"/>
+        <!-- stems -->
+        <line x1="200" y1="90" x2="185" y2="40" stroke="#6a8a5a" stroke-width="2.5"/>
+        <line x1="200" y1="90" x2="210" y2="30" stroke="#6a8a5a" stroke-width="2.5"/>
+        <line x1="200" y1="90" x2="225" y2="50" stroke="#6a8a5a" stroke-width="2.5"/>
+        <!-- flowers -->
+        <circle cx="185" cy="38" r="12" fill="#e87a8a"/>
+        <circle cx="185" cy="38" r="6"  fill="#f5b0b8"/>
+        <circle cx="210" cy="28" r="14" fill="#f0a060"/>
+        <circle cx="210" cy="28" r="7"  fill="#f8d090"/>
+        <circle cx="225" cy="48" r="10" fill="#a060c0"/>
+        <circle cx="225" cy="48" r="5"  fill="#d090e0"/>
+      </svg>
+    </div>
+    <div class="card-body">
+      <div class="card-category">Décoration</div>
+      <div class="card-name">Vase Aurore</div>
+      <div class="card-desc">Soufflé à la bouche par des artisans vénitiens, chaque pièce est unique. Disponible en trois teintes pastel.</div>
+      <div class="card-footer">
+        <div>
+          <span class="price">14500 Fcfa</span>
+        </div>
+        <button class="btn">Notifier →</button>
+      </div>
+    </div>
+  </article>
+
+</main>
+
+<script>
+  /* ── THEME TOGGLE ──────────────────────────────────── */
+  const toggle = document.getElementById('themeToggle');
+  const label  = document.getElementById('themeLabel');
+  const html   = document.documentElement;
+
+  function applyTheme(dark) {
+    html.setAttribute('data-theme', dark ? 'dark' : 'light');
+    label.textContent = dark ? 'Sombre' : 'Clair';
+  }
+
+  // Restore preference
+  const pref = localStorage.getItem('theme');
+  if (pref) applyTheme(pref === 'dark');
+
+  toggle.addEventListener('click', () => {
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    applyTheme(!isDark);
+    localStorage.setItem('theme', !isDark ? 'dark' : 'light');
+  });
+  toggle.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') toggle.click(); });
+
+  /* ── SCROLL-TRIGGERED CARD ANIMATION ───────────────── */
+  const cards = document.querySelectorAll('.card');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+
+  cards.forEach(card => {
+    // Set transition including the delay set via inline style
+    card.style.transition =
+      `opacity .65s var(--t), transform .65s var(--t),
+       background var(--t), border-color var(--t),
+       box-shadow var(--t)`;
+    observer.observe(card);
+  });
+
+  /* ── BTN RIPPLE ─────────────────────────────────────── */
+  document.querySelectorAll('.btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      const circle = document.createElement('span');
+      const diameter = Math.max(this.clientWidth, this.clientHeight);
+      const radius = diameter / 2;
+      const rect = this.getBoundingClientRect();
+      circle.style.cssText = `
+        position:absolute;
+        width:${diameter}px;height:${diameter}px;
+        left:${e.clientX - rect.left - radius}px;
+        top:${e.clientY - rect.top - radius}px;
+        background:rgba(255,255,255,.4);
+        border-radius:50%;
+        transform:scale(0);
+        animation:ripple .5s linear;
+        pointer-events:none;
+      `;
+      this.style.position = 'relative';
+      this.style.overflow = 'hidden';
+      this.appendChild(circle);
+      setTimeout(() => circle.remove(), 600);
+    });
+  });
+
+  // Inject ripple keyframe
+  const style = document.createElement('style');
+  style.textContent = `@keyframes ripple { to { transform:scale(3); opacity:0; } }`;
+  document.head.appendChild(style);
+</script>
+</body>
+</html>
